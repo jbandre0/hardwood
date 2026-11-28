@@ -33,7 +33,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log
   ok((await r.locator('main').innerText()).includes(`through day ${D + 1}`), `rankings now reads through day ${D + 1}`);
   await r.close();
   // backup
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#exportBtn')]);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { const d = document.getElementById('toolsBox'); if (d) d.open = true; }).then(() => p.click('#exportBtn'))]);
   const path = await dl.path(); const bk = JSON.parse(fs.readFileSync(path, 'utf8'));
   ok(bk.app === 'hardwood-sim' && bk.overlays['season-2'].order.length === played - P, 'backup file holds the ' + (played - P) + ' recorded games');
   await p.waitForTimeout(300);
@@ -43,7 +43,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log
   ok(true, `undo last day returns to ${PF}`);
   await p.setInputFiles('#importFile', path); await p.waitForFunction((n) => document.querySelector('main').innerText.includes(n.toLocaleString()), played, { timeout: 15000 });
   ok(true, 'restore from backup brings the games back');
-  await p.click('#discardBtn'); await p.waitForFunction((pf) => document.querySelector('main').innerText.includes(pf), PF, { timeout: 15000 });
+  await p.evaluate(() => { const d = document.getElementById('toolsBox'); if (d) d.open = true; }).then(() => p.click('#discardBtn')); await p.waitForFunction((pf) => document.querySelector('main').innerText.includes(pf), PF, { timeout: 15000 });
   ok(true, 'discard returns to the imported baseline');
   ok(errs.length === 0, 'no console errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

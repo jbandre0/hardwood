@@ -11,7 +11,7 @@ const original = fs.readFileSync(FILE);
     const ctx = await b.newContext({ acceptDownloads: true }); await ctx.addInitScript(() => { try { localStorage.setItem('hw-season', 'season-2');  } catch (e) {} });
     const p = await ctx.newPage(); await p.goto(BASE + 'play.html', { waitUntil: 'networkidle' }); await p.waitForSelector('#gameDesk .gd-score');
     for (let i = 0; i < 3; i++) { await p.keyboard.press('Enter'); await p.waitForSelector('#gdNext'); await p.keyboard.press('Enter'); await p.waitForSelector('#gdPlay'); }
-    const [d] = await Promise.all([p.waitForEvent('download'), p.click('#exportBk')]);
+    const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { const d = document.getElementById('toolsBox'); if (d) d.open = true; }).then(() => p.click('#exportBk'))]);
     const path = '/tmp/hw-export-test.json'; fs.copyFileSync(await d.path(), path);
     const x = JSON.parse(fs.readFileSync(path, 'utf8'));
     ok(x.backup && x.backup.overlays['season-2'].order.length === 3, 'export carries a backup with the 3 games');

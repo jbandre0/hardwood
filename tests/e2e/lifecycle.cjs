@@ -74,7 +74,7 @@ const txt = (p) => p.locator('main').innerText();
   const bk = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
   ok(bk.overlays['season-2'] && bk.overlays['season-2'].order.length > 4000, 'pre-season-3 backup holds season 2 games');
   await p.goto(BASE + 'play.html', { waitUntil: 'networkidle' });
-  const [dl2] = await Promise.all([p.waitForEvent('download'), p.click('#exportBtn')]);
+  const [dl2] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { const d = document.getElementById('toolsBox'); if (d) d.open = true; }).then(() => p.click('#exportBtn'))]);
   const bk2 = JSON.parse(fs.readFileSync(await dl2.path(), 'utf8'));
   ok(bk2.overlays['base:season-3'] && bk2.overlays['base:season-3'].files.games.rows.length === 5475 && bk2.overlays['meta:seasons'], 'backup carries season 3 baseline and season list');
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 3).join(' | '));

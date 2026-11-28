@@ -11,7 +11,7 @@ const num = (s) => +String(s).replace(/,/g, '');
   const played0 = num(await p.locator('#kPlayed').innerText());
   const head = await p.locator('#gameDesk h2').innerText(), id = +head.match(/\d+/)[0];
   const preview = await p.locator('#gameDesk').innerText();
-  ok(/Game \d+/i.test(head) && /conf/.test(preview) && /rating/.test(preview), 'next scheduled game loaded as a preview with records: ' + head);
+  ok(/Game \d+/i.test(head) && /conf/i.test(preview) && /rating/i.test(preview), 'next scheduled game loaded as a preview with records: ' + head);
   ok((await p.locator('#gameDesk .gd-pts').allInnerTexts()).every((x) => x.trim() === ''), 'no score before it is played');
   ok(num(await p.locator('#kPlayed').innerText()) === played0, 'loading did not play anything');
   await p.click('#gdPlay'); await p.waitForSelector('#gdNext');

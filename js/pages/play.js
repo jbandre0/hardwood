@@ -61,8 +61,7 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
         <div class="card-head"><h2>Older saved data set aside</h2></div>
         <p style="margin-top:0">This browser has ${state.staleOverlay.games} game${state.staleOverlay.games === 1 ? "" : "s"}${state.staleOverlay.content.length ? ` and ${esc(state.staleOverlay.content.join(", "))}` : ""} saved against an older import of ${esc(season.label)}. ${esc(season.label)} now comes from the latest workbook, so that data is not being used. Nothing has been deleted.</p>
         <div class="btn-row"><button class="btn ghost" id="staleDl" type="button">Download it first</button><button class="btn" id="staleDrop" type="button">Discard it and start fresh</button></div></div>` : ""}
-      <div class="grid cols-main">
-        <div class="stack">
+      <div class="stack gd-page">
           <div class="card">
             <div class="kpis">
               <div class="kpi"><small>Games played</small><b id="kPlayed">${fmt(season.played)}</b><span id="kTotal">of ${fmt(season.total)}</span></div>
@@ -82,6 +81,20 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
             <p class="status" id="status" aria-live="polite"></p>`}
           </div>
 
+          <div class="gd-top">
+          ${season.day >= 54 || complete ? `<div class="card"><div class="card-head"><h2>Offseason</h2></div><p class="muted" style="margin-top:0">Awards, the tier review and creating next season.</p><a class="btn" href="offseason.html">Open the offseason</a></div>` : ""}
+          ${complete ? "" : `<div class="card" id="engineCard">
+            <div class="card-head"><h2>Engine</h2><span class="muted">${engineVersion(state) === "v10" ? "v10, realism ceiling" : "v9, original"}</span></div>
+            <p class="muted" style="margin-top:0;font-size:.88rem">v10 plays like v9 but holds runaway teams to what a real team could do (rated 34 at most, stats no more than ~4% past the best real team) and caps anyone's chance of beating anyone at 99%. Each logged game records which engine played it, and predictions are scored separately per engine.</p>
+            <div class="seg" id="engineSeg" role="group" aria-label="Engine version"><button type="button" data-v="v10" class="${engineVersion(state) === "v10" ? "on" : ""}">v10</button><button type="button" data-v="v9" class="${engineVersion(state) === "v9" ? "on" : ""}">v9</button></div></div>`}
+          ${complete ? "" : `<div class="card">
+            <div class="card-head"><h2>Predictions</h2><a href="predictions.html">Scorecard</a></div>
+            <p class="muted" style="margin-top:0;font-size:.9rem">Games are always played once, and that result counts. Optionally, the engine can also lock a prediction before each game (thousands of extra sims) to be scored later. Off by default: it slows every day down. ${state.predictions.size.toLocaleString()} locked so far.</p>
+            <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="predOn" ${predOn() ? "checked" : ""}> Lock predictions before playing</label>
+            <div class="field"><label for="predSims">Simulations per prediction</label><div id="cbSims"></div></div>
+            <p class="faint" style="margin:8px 0 0;font-size:.8rem">More simulations = steadier numbers, slower days. 3,000 takes about 5-10 seconds a day.</p></div>`}
+          </div>
+
           ${!complete && nxt ? `<div class="card" id="gameDesk"></div>` : ""}
 
           ${last ? `<div class="card"><div class="card-head"><h2>${esc(last.title)}</h2><span class="muted">${last.rows.length} game${last.rows.length === 1 ? "" : "s"}</span></div>
@@ -98,20 +111,8 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
               ${mine.map((id) => { const g = games.find((x) => x.id === id); const a = teams[g.a], b = teams[g.b], bx = state.box.get(id); const aw = g.ptsA > g.ptsB;
                 return `<tr data-id="${id}" class="clickable"><td class="muted num">${g.day}</td><td class="${aw ? "wcell" : ""}">${teamLink(a)}</td><td class="r num ${aw ? "w wcell" : "muted"}">${g.ptsA}</td><td class="${aw ? "" : "wcell"}">${teamLink(b)}</td><td class="r num ${aw ? "muted" : "w wcell"}">${g.ptsB}</td><td>${bx[1] ? `<span class="pill">${bx[1] > 1 ? bx[1] : ""}OT</span>` : ""}</td></tr>`; }).join("")}
             </tbody></table></div></div>` : ""}
-        </div>
 
-        <div class="stack">
-          ${season.day >= 54 || complete ? `<div class="card"><div class="card-head"><h2>Offseason</h2></div><p class="muted" style="margin-top:0">Awards, the tier review and creating next season.</p><a class="btn" href="offseason.html">Open the offseason</a></div>` : ""}
-          ${complete ? "" : `<div class="card" id="engineCard">
-            <div class="card-head"><h2>Engine</h2><span class="muted">${engineVersion(state) === "v10" ? "v10, realism ceiling" : "v9, original"}</span></div>
-            <p class="muted" style="margin-top:0;font-size:.88rem">v10 plays like v9 but holds runaway teams to what a real team could do (rated 34 at most, stats no more than ~4% past the best real team) and caps anyone's chance of beating anyone at 99%. Each logged game records which engine played it, and predictions are scored separately per engine.</p>
-            <div class="seg" id="engineSeg" role="group" aria-label="Engine version"><button type="button" data-v="v10" class="${engineVersion(state) === "v10" ? "on" : ""}">v10</button><button type="button" data-v="v9" class="${engineVersion(state) === "v9" ? "on" : ""}">v9</button></div></div>`}
-          ${complete ? "" : `<div class="card">
-            <div class="card-head"><h2>Predictions</h2><a href="predictions.html">Scorecard</a></div>
-            <p class="muted" style="margin-top:0;font-size:.9rem">Games are always played once, and that result counts. Optionally, the engine can also lock a prediction before each game (thousands of extra sims) to be scored later. Off by default: it slows every day down. ${state.predictions.size.toLocaleString()} locked so far.</p>
-            <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="predOn" ${predOn() ? "checked" : ""}> Lock predictions before playing</label>
-            <div class="field"><label for="predSims">Simulations per prediction</label><div id="cbSims"></div></div>
-            <p class="faint" style="margin:8px 0 0;font-size:.8rem">More simulations = steadier numbers, slower days. 3,000 takes about 5-10 seconds a day.</p></div>`}
+          <details class="gd-tools" id="toolsBox"><summary>Backup, tools and start over${unsaved ? ` <b class="gd-unsaved">${unsaved} unsaved game${unsaved === 1 ? "" : "s"}</b>` : ""}</summary><div class="stack" style="margin-top:14px">
           ${folderSupported() ? `<div class="card" id="folderCard"><div class="card-head"><h2>Automatic backup folder</h2></div><div id="folderBody" class="muted" style="font-size:.9rem">Checking…</div></div>` : ""}
           <div class="card">
             <div class="card-head"><h2>Backup</h2></div>
@@ -134,7 +135,7 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
             <div class="card-head"><h2>How a game is played</h2></div>
             <p class="muted" style="margin:0;font-size:.9rem">Each game is one roll of the v9 engine (a single game, never thousands) from each team's current inputs (a blend of its season-start line and its own results, fully its own after 10 games). The host opens with the ball, home court is worth about 3 points, and overtime plays on a continuous clock. After a day, every rating is re-solved from all results.</p>
           </div>
-        </div>
+          </div></details>
       </div>
       <dialog id="boxDlg"><div id="boxBody"></div><div class="btn-row" style="margin-top:14px"><button class="btn ghost" id="boxClose" type="button">Close</button></div></dialog>`;
 
@@ -169,6 +170,7 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
       const el = document.getElementById("repoBackup"); if (!el || !B || B.none || !B.overlays) return;
       const mine = state.recorded.length, theirs = (B.counts || {})[season.id] ?? 0;
       el.innerHTML = `Weekly backup on GitHub: ${esc(B.from.label)} through day ${B.from.throughDay}, saved ${new Date(B.savedToRepoAt).toLocaleDateString()}. <button class="btn ghost" id="restoreRepo" type="button" style="padding:4px 10px;font-size:.82rem">Restore it</button>`;
+      if (theirs > mine) { const tb = document.getElementById("toolsBox"); if (tb) tb.open = true; }   // a browser behind the GitHub backup should see the restore button
       document.getElementById("restoreRepo").onclick = async () => {
         const warn = mine > theirs ? `\n\nCareful: this browser has ${mine} games recorded for ${season.label}, the GitHub backup only ${theirs}. Restoring loses the ${mine - theirs} newer games.` : "";
         if (!confirm(`Replace what's saved in this browser with the GitHub backup (through day ${B.from.throughDay})?${warn}`)) return;
@@ -310,15 +312,23 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
         const { g, r, pred } = cur, A = lineOf(g.a), B = lineOf(g.b);
         const ctx = g.type === "NCAA" ? g.ctx : g.type === "CT" ? `${g.ctx} tournament` : g.type === "Conf" ? `${teams[g.a].conf} conference game` : "Non-conference";
         const played = !!r, aw = played && r.ptsA > r.ptsB;
-        const side = (L, pts, win, isHost) => `<div class="gd-team ${played && win ? "win" : ""}">${badge(L.t, 40)}
-          <div><b>${apTag(L.t)}${esc(L.t.name)}${isHost ? ' <span class="faint" style="font-weight:500">(home)</span>' : ""}</b><span class="muted">${L.rec} &middot; ${L.conf} conf &middot; ${L.rank ? "#" + L.rank : "unranked"} &middot; rating ${L.rating.toFixed(1)}${L.streak ? " &middot; " + L.streak : ""}${L.form ? " &middot; last 10 " + L.form : ""}</span></div>
-          <span class="gd-pts">${played ? pts : ""}</span></div>`;
+        const side = (L, pts, win, isHost, pWin) => {
+          const cell = (k, v) => `<span class="gd-cell"><small>${k}</small><em>${v}</em></span>`;
+          return `<div class="gd-team ${L.t.ap ? "has-ap" : ""} ${played ? (win ? "win" : "lose") : ""}">
+            ${L.t.ap ? `<span class="gd-ap" title="AP rank"><small>AP</small><span class="gd-apn">#${L.t.ap}</span></span>` : ""}
+            <b class="gd-name">${esc(L.t.name)}</b>${isHost ? '<span class="gd-home">HOME</span>' : ""}
+            <div class="gd-logo">${badge(L.t, played ? 64 : 128)}</div>
+            <div class="gd-pts">${played ? pts : ""}</div>
+            <div class="gd-rec">${L.rec}</div>
+            <div class="gd-stats">${cell("Conf", L.conf)}${cell("Rank", L.rank ? "#" + L.rank : "NR")}${cell("Rating", L.rating.toFixed(1))}${cell("Last 10", L.form || "n/a")}${cell("Streak", L.streak || "n/a")}${pred ? cell("Win %", pc(pWin)) : ""}</div></div>`;
+        };
         const st = (k1, k2, bx) => `${bx[k1]}-${bx[k2]}`;
         box.innerHTML = `
           <div class="card-head"><h2>Game ${g.id}</h2><span class="muted">Day ${g.day} &middot; ${esc(ctx)} &middot; ${g.home ? `at ${esc(apName(teams[g.b]))}` : "neutral site"}</span></div>
-          <div class="gd-score">${side(A, played && r.ptsA, aw, false)}${side(B, played && r.ptsB, !aw, g.home !== 0)}</div>
+          <div class="gd-score">${side(A, played && r.ptsA, aw, false, pred && pred.pA)}<div class="gd-vs">${g.home ? "@" : "VS"}</div>${side(B, played && r.ptsB, !aw, g.home !== 0, pred && 1 - pred.pA)}</div>
+          ${pred ? `<div class="gd-prob" title="Locked pre-game win probability"><span>${pc(pred.pA)}</span><div class="gd-bar"><i style="width:${(pred.pA * 100).toFixed(1)}%"></i></div><span>${pc(1 - pred.pA)}</span></div>` : ""}
           ${played ? `<p class="muted" style="margin:10px 0 0;font-size:.88rem"><b class="${"up"}">Final${r.ot ? ` (${r.ot > 1 ? r.ot : ""}OT)` : ""}, logged to the season.</b> FG ${st("FGM", "FGA", r.boxA)} / ${st("FGM", "FGA", r.boxB)} &middot; 3P ${st("TPM", "TPA", r.boxA)} / ${st("TPM", "TPA", r.boxB)} &middot; FT ${st("FTM", "FTA", r.boxA)} / ${st("FTM", "FTA", r.boxB)} &middot; REB ${r.boxA.OR + r.boxA.DR} / ${r.boxB.OR + r.boxB.DR} &middot; TO ${r.boxA.TO} / ${r.boxB.TO}</p>` : ""}
-          ${pred ? `<p class="faint" style="margin:8px 0 0;font-size:.82rem">Prediction locked before tip-off (${pred.sims.toLocaleString()} sims, kept separate from the game): ${esc(apName(teams[g.a]))} ${pc(pred.pA)}, ${esc(apName(teams[g.b]))} ${pc(1 - pred.pA)}, expected margin ${pred.margin >= 0 ? "+" : ""}${pred.margin.toFixed(1)} for ${esc(apName(teams[g.a]))}. The game itself is one roll.</p>` : ""}
+          ${pred ? `<p class="faint" style="margin:8px 0 0;font-size:.82rem">Locked before tip-off (${pred.sims.toLocaleString()} sims, separate from the game): expected margin ${pred.margin >= 0 ? "+" : ""}${pred.margin.toFixed(1)} for ${esc(apName(teams[g.a]))}. The game itself is one roll.</p>` : ""}
           <div class="btn-row" style="margin-top:14px">
             ${played && dayDone(state, g.day) ? `<button class="btn warm" id="gdNext" type="button" title="Enter">Day ${g.day} is finished: see the recap</button>` : played ? `<button class="btn" id="gdNext" type="button" title="Enter">Load next game</button>` : `<button class="btn" id="gdPlay" type="button" title="Enter">Play game</button><button class="btn warm" id="gdWatch" type="button" title="W">Watch game</button>`}
             <span style="display:inline-flex;gap:6px;align-items:center"><input type="number" id="gdId" placeholder="Game #" style="width:110px" aria-label="Game number"><button class="btn ghost" id="gdLoad" type="button">Load</button></span>

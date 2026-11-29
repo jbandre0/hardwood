@@ -1,6 +1,6 @@
 import { shell, fail } from "../ui.js";
 import { combobox } from "../combobox.js";
-import { loadCore, resetCores, esc, badge, teamLink, signed, apTag, apName } from "../data.js";
+import { loadCore, resetCores, esc, badge, signed, apName, gameLink, gameName, seedOf, flipped, oriented } from "../data.js";
 import { engineVersion, rollAndRecord, rollGame, recordRolled, playDay, undoLast, toOverlay, nextUnplayed, calc, setContent, syncTournament } from "../league/league.js";
 import { computeBoard, BOARD_DEFAULTS } from "../league/bracketology.js";
 import { suggestField, validateField } from "../league/field.js";
@@ -46,11 +46,12 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
     const regLeft = games.filter((g) => !g.played && (g.type === "Reg" || g.type === "Conf")).length;
 
     const fav = (g) => { const a = teams[g.a], b = teams[g.b]; const d = (a.rating - b.rating) - (g.home ? 3 : 0); return d >= 0 ? [a, d] : [b, -d]; };
-    const resultRow = (r) => {
+    const resultRow = (r0) => {
+      const G = state.byId.get(r0.id), r = oriented({ ...r0, type: G ? G.type : null, home: G ? G.home : 1 });
       const a = teams[r.a], b = teams[r.b], aw = r.ptsA > r.ptsB;
-      const [f] = fav({ a: r.a, b: r.b, home: 1 });
+      const [f] = fav(r);
       const upset = (aw ? a : b) !== f && Math.abs(a.rating - b.rating) > 4;
-      return `<tr data-id="${r.id}" class="clickable"><td>${teamLink(a)}</td><td class="r num ${aw ? "w" : "muted"}">${r.ptsA}</td><td>${teamLink(b)}</td><td class="r num ${aw ? "muted" : "w"}">${r.ptsB}</td><td>${r.ot ? `<span class="pill">${r.ot > 1 ? r.ot : ""}OT</span>` : ""}${upset ? ' <span class="pill warm">upset</span>' : ""}</td></tr>`;
+      return `<tr data-id="${r.id}" class="clickable"><td>${gameLink(a, r)}</td><td class="r num ${aw ? "w" : "muted"}">${r.ptsA}</td><td>${gameLink(b, r)}</td><td class="r num ${aw ? "muted" : "w"}">${r.ptsB}</td><td>${r.ot ? `<span class="pill">${r.ot > 1 ? r.ot : ""}OT</span>` : ""}${upset ? ' <span class="pill warm">upset</span>' : ""}</td></tr>`;
     };
 
     view.innerHTML = `
@@ -103,13 +104,13 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
 
           ${dayGames.length ? `<div class="card plain" id="dayPreview"><div class="card-head"><h2>Day ${nextDay} preview</h2><span class="muted"><span id="dpLeft">${dayGames.length}</span> games left, in playing order</span></div>
             <div class="table-wrap"><table><thead><tr><th class="r">Game</th><th>Visitor</th><th>Host</th><th>Site</th><th class="r">Favorite</th></tr></thead><tbody>
-              ${dayGames.map((g) => { const f = fav(g); return `<tr data-gid="${g.id}"><td class="r num muted">${g.id}</td><td>${teamLink(teams[g.a])}</td><td>${teamLink(teams[g.b])}</td><td class="muted">${g.home ? "Host" : "Neutral"}</td><td class="r"><span class="muted">${esc(f[0].name)}</span> <b class="num">+${f[1].toFixed(1)}</b></td></tr>`; }).join("")}
+              ${dayGames.map((g0) => { const g = oriented(g0), f = fav(g); return `<tr data-gid="${g.id}"><td class="r num muted">${g.id}</td><td>${gameLink(teams[g.a], g)}</td><td>${gameLink(teams[g.b], g)}</td><td class="muted">${g.home ? "Host" : "Neutral"}</td><td class="r"><span class="muted">${esc(f[0].name)}</span> <b class="num">+${f[1].toFixed(1)}</b></td></tr>`; }).join("")}
             </tbody></table></div></div>` : ""}
 
           ${mine.length ? `<div class="card plain"><div class="card-head"><h2>Recorded on this site</h2><span class="muted">latest ${mine.length} of ${state.recorded.length}</span></div>
             <div class="table-wrap"><table><thead><tr><th>Day</th><th>Visitor</th><th class="r">Pts</th><th>Host</th><th class="r">Pts</th><th></th></tr></thead><tbody>
-              ${mine.map((id) => { const g = games.find((x) => x.id === id); const a = teams[g.a], b = teams[g.b], bx = state.box.get(id); const aw = g.ptsA > g.ptsB;
-                return `<tr data-id="${id}" class="clickable"><td class="muted num">${g.day}</td><td class="${aw ? "wcell" : ""}">${teamLink(a)}</td><td class="r num ${aw ? "w wcell" : "muted"}">${g.ptsA}</td><td class="${aw ? "" : "wcell"}">${teamLink(b)}</td><td class="r num ${aw ? "muted" : "w wcell"}">${g.ptsB}</td><td>${bx[1] ? `<span class="pill">${bx[1] > 1 ? bx[1] : ""}OT</span>` : ""}</td></tr>`; }).join("")}
+              ${mine.map((id) => { const g = oriented(games.find((x) => x.id === id)); const a = teams[g.a], b = teams[g.b], bx = state.box.get(id); const aw = g.ptsA > g.ptsB;
+                return `<tr data-id="${id}" class="clickable"><td class="muted num">${g.day}</td><td class="${aw ? "wcell" : ""}">${gameLink(a, g)}</td><td class="r num ${aw ? "w wcell" : "muted"}">${g.ptsA}</td><td class="${aw ? "" : "wcell"}">${gameLink(b, g)}</td><td class="r num ${aw ? "muted" : "w wcell"}">${g.ptsB}</td><td>${bx[1] ? `<span class="pill">${bx[1] > 1 ? bx[1] : ""}OT</span>` : ""}</td></tr>`; }).join("")}
             </tbody></table></div></div>` : ""}
 
           <details class="gd-tools" id="toolsBox"><summary>Backup, tools and start over${unsaved ? ` <b class="gd-unsaved">${unsaved} unsaved game${unsaved === 1 ? "" : "s"}</b>` : ""}</summary><div class="stack" style="margin-top:14px">
@@ -265,11 +266,11 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
       const id = +tr.dataset.id, g = games.find((x) => x.id === id), bx = state.box.get(id);
       if (!bx) return;
       const side = (o, t, pts) => ({ t, pts, FGM: bx[o], FGA: bx[o + 1], TPM: bx[o + 2], TPA: bx[o + 3], FTM: bx[o + 4], FTA: bx[o + 5], OR: bx[o + 6], DR: bx[o + 7], TO: bx[o + 8], ST: bx[o + 9], POSS: bx[o + 10] });
-      const A = side(2, teams[g.a], g.ptsA), B = side(13, teams[g.b], g.ptsB);
+      const A0 = side(2, teams[g.a], g.ptsA), B0 = side(13, teams[g.b], g.ptsB), F = flipped(g), A = F ? B0 : A0, B = F ? A0 : B0;
       const pct = (m, a) => (a ? ((m / a) * 100).toFixed(1) + "%" : "—");
       const rows = [["Points", A.pts, B.pts], ["FG", `${A.FGM}-${A.FGA} (${pct(A.FGM, A.FGA)})`, `${B.FGM}-${B.FGA} (${pct(B.FGM, B.FGA)})`], ["3-point", `${A.TPM}-${A.TPA} (${pct(A.TPM, A.TPA)})`, `${B.TPM}-${B.TPA} (${pct(B.TPM, B.TPA)})`],
         ["Free throws", `${A.FTM}-${A.FTA} (${pct(A.FTM, A.FTA)})`, `${B.FTM}-${B.FTA} (${pct(B.FTM, B.FTA)})`], ["Rebounds", `${A.OR + A.DR} (${A.OR} off)`, `${B.OR + B.DR} (${B.OR} off)`], ["Turnovers", A.TO, B.TO], ["Steals", A.ST, B.ST], ["Possessions", A.POSS.toFixed(1), B.POSS.toFixed(1)]];
-      document.getElementById("boxBody").innerHTML = `<h2 style="margin-bottom:4px">Day ${g.day}${bx[1] ? ` &middot; ${bx[1] > 1 ? bx[1] : ""}OT` : ""}</h2><p class="muted" style="margin:0 0 12px">${g.home ? esc(B.t.name) + " hosts" : "Neutral site"}</p>
+      document.getElementById("boxBody").innerHTML = `<h2 style="margin-bottom:4px">Day ${g.day}${bx[1] ? ` &middot; ${bx[1] > 1 ? bx[1] : ""}OT` : ""}</h2><p class="muted" style="margin:0 0 12px">${g.home ? esc(teams[g.b].name) + " hosts" : "Neutral site"}</p>
         <table><thead><tr><th></th><th class="r">${esc(A.t.name)}</th><th class="r">${esc(B.t.name)}</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="muted">${r[0]}</td><td class="r num">${r[1]}</td><td class="r num">${r[2]}</td></tr>`).join("")}</tbody></table>`;
       dlg.showModal();
     }));
@@ -314,8 +315,10 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
         const played = !!r, aw = played && r.ptsA > r.ptsB;
         const side = (L, pts, win, isHost, pWin) => {
           const cell = (k, v) => `<span class="gd-cell"><small>${k}</small><em>${v}</em></span>`;
-          return `<div class="gd-team ${L.t.ap ? "has-ap" : ""} ${played ? (win ? "win" : "lose") : ""}">
-            ${L.t.ap ? `<span class="gd-ap" title="AP rank"><small>AP</small><span class="gd-apn">#${L.t.ap}</span></span>` : ""}
+          const sd = seedOf(L.t.id, g), tag = sd != null ? `<span class="gd-ap" title="NCAA tournament seed"><small>SEED</small><span class="gd-apn">${sd}</span></span>`
+            : L.t.ap ? `<span class="gd-ap" title="AP rank"><small>AP</small><span class="gd-apn">#${L.t.ap}</span></span>` : "";
+          return `<div class="gd-team ${tag ? "has-ap" : ""} ${played ? (win ? "win" : "lose") : ""}">
+            ${tag}
             <b class="gd-name">${esc(L.t.name)}</b>${isHost ? '<span class="gd-home">HOME</span>' : ""}
             <div class="gd-logo">${badge(L.t, played ? 64 : 128)}</div>
             <div class="gd-pts">${played ? pts : ""}</div>
@@ -325,10 +328,10 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
         const st = (k1, k2, bx) => `${bx[k1]}-${bx[k2]}`;
         box.innerHTML = `
           <div class="card-head"><h2>Game ${g.id}</h2><span class="muted">Day ${g.day} &middot; ${esc(ctx)} &middot; ${g.home ? `at ${esc(apName(teams[g.b]))}` : "neutral site"}</span></div>
-          <div class="gd-score">${side(A, played && r.ptsA, aw, false, pred && pred.pA)}<div class="gd-vs">${g.home ? "@" : "VS"}</div>${side(B, played && r.ptsB, !aw, g.home !== 0, pred && 1 - pred.pA)}</div>
-          ${pred ? `<div class="gd-prob" title="Locked pre-game win probability"><span>${pc(pred.pA)}</span><div class="gd-bar"><i style="width:${(pred.pA * 100).toFixed(1)}%"></i></div><span>${pc(1 - pred.pA)}</span></div>` : ""}
+          <div class="gd-score">${(() => { const sa = side(A, played && r.ptsA, aw, false, pred && pred.pA), sb = side(B, played && r.ptsB, !aw, g.home !== 0, pred && 1 - pred.pA); return flipped(g) ? `${sb}<div class="gd-vs">VS</div>${sa}` : `${sa}<div class="gd-vs">${g.home ? "@" : "VS"}</div>${sb}`; })()}</div>
+          ${pred ? (() => { const pL = flipped(g) ? 1 - pred.pA : pred.pA; return `<div class="gd-prob" title="Locked pre-game win probability"><span>${pc(pL)}</span><div class="gd-bar"><i style="width:${(pL * 100).toFixed(1)}%"></i></div><span>${pc(1 - pL)}</span></div>`; })() : ""}
           ${played ? `<p class="muted" style="margin:10px 0 0;font-size:.88rem"><b class="${"up"}">Final${r.ot ? ` (${r.ot > 1 ? r.ot : ""}OT)` : ""}, logged to the season.</b> FG ${st("FGM", "FGA", r.boxA)} / ${st("FGM", "FGA", r.boxB)} &middot; 3P ${st("TPM", "TPA", r.boxA)} / ${st("TPM", "TPA", r.boxB)} &middot; FT ${st("FTM", "FTA", r.boxA)} / ${st("FTM", "FTA", r.boxB)} &middot; REB ${r.boxA.OR + r.boxA.DR} / ${r.boxB.OR + r.boxB.DR} &middot; TO ${r.boxA.TO} / ${r.boxB.TO}</p>` : ""}
-          ${pred ? `<p class="faint" style="margin:8px 0 0;font-size:.82rem">Locked before tip-off (${pred.sims.toLocaleString()} sims, separate from the game): expected margin ${pred.margin >= 0 ? "+" : ""}${pred.margin.toFixed(1)} for ${esc(apName(teams[g.a]))}. The game itself is one roll.</p>` : ""}
+          ${pred ? `<p class="faint" style="margin:8px 0 0;font-size:.82rem">Locked before tip-off (${pred.sims.toLocaleString()} sims, separate from the game): expected margin ${pred.margin >= 0 ? "+" : ""}${pred.margin.toFixed(1)} for ${esc(gameName(teams[g.a], g))}. The game itself is one roll.</p>` : ""}
           <div class="btn-row" style="margin-top:14px">
             ${played && dayDone(state, g.day) ? `<button class="btn warm" id="gdNext" type="button" title="Enter">Day ${g.day} is finished: see the recap</button>` : played ? `<button class="btn" id="gdNext" type="button" title="Enter">Load next game</button>` : `<button class="btn" id="gdPlay" type="button" title="Enter">Play game</button><button class="btn warm" id="gdWatch" type="button" title="W">Watch game</button>`}
             <span style="display:inline-flex;gap:6px;align-items:center"><input type="number" id="gdId" placeholder="Game #" style="width:110px" aria-label="Game number"><button class="btn ghost" id="gdLoad" type="button">Load</button></span>

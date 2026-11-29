@@ -1,5 +1,5 @@
 import { shell, fail } from "../ui.js";
-import { loadCore, loadAllSeasons, esc, teamLinkPlain as teamLink, signed, roundOf, apName, recordAsOf } from "../data.js";
+import { loadCore, loadAllSeasons, esc, teamLinkPlain as teamLink, gameLink, oriented, signed, roundOf, gameName, seedTag, seedOf, recordAsOf } from "../data.js";
 import { gameRows, brokenOn } from "../league/leaders.js";
 import { autoBackup } from "../folder-backup.js";
 import { dayRecap, dayDone } from "../league/recap.js";
@@ -15,14 +15,14 @@ import { dayRecap, dayDone } from "../league/recap.js";
     const R = dayRecap(state, day);
     const pct = (p) => `${Math.round(p * 100)}%`;
     // each team's record after this day's games, next to its name
-    const tm = (id) => `<span style="display:inline-flex;align-items:center;gap:6px">${teamLink(teams[id])}<span class="faint num" style="font-size:.82rem;font-weight:500">(${recordAsOf(core, id, day)}${R.ratingAfter[id] != null ? ` &middot; ${signed(R.ratingAfter[id])}` : ""})</span></span>`;
-    const score = (g) => { const aw = g.ptsA > g.ptsB; return `<tr><td class="${aw ? "wcell" : ""}">${tm(g.a)}</td><td class="r num ${aw ? "w wcell" : "muted"}">${g.ptsA}</td><td class="faint c">${g.home ? "at" : "vs"}</td><td class="${aw ? "" : "wcell"}">${tm(g.b)}</td><td class="r num ${aw ? "muted" : "w wcell"}">${g.ptsB}</td><td>${g.ot ? `<span class="pill">${g.ot > 1 ? g.ot : ""}OT</span>` : ""}${g.pWin < 0.3 ? ' <span class="pill warm">upset</span>' : ""}</td><td class="muted">${esc(roundOf(g))}</td></tr>`; };
+    const tm = (id, g) => `<span style="display:inline-flex;align-items:center;gap:6px">${gameLink(teams[id], g, false)}<span class="faint num" style="font-size:.82rem;font-weight:500">(${recordAsOf(core, id, day)}${R.ratingAfter[id] != null ? ` &middot; ${signed(R.ratingAfter[id])}` : ""})</span></span>`;
+    const score = (g0) => { const g = oriented(g0), aw = g.ptsA > g.ptsB; return `<tr><td class="${aw ? "wcell" : ""}">${tm(g.a, g)}</td><td class="r num ${aw ? "w wcell" : "muted"}">${g.ptsA}</td><td class="faint c">${g.home ? "at" : "vs"}</td><td class="${aw ? "" : "wcell"}">${tm(g.b, g)}</td><td class="r num ${aw ? "muted" : "w wcell"}">${g.ptsB}</td><td>${g.ot ? `<span class="pill">${g.ot > 1 ? g.ot : ""}OT</span>` : ""}${g.pWin < 0.3 ? ' <span class="pill warm">upset</span>' : ""}</td><td class="muted">${esc(roundOf(g))}</td></tr>`; };
     const mv = (x) => x.prev == null ? '<span class="pill warm">NEW</span>' : x.prev === x.rank ? '<span class="faint">—</span>' : x.prev > x.rank ? `<span class="up">▲ ${x.prev - x.rank}</span>` : `<span class="down">▼ ${x.rank - x.prev}</span>`;
     const top = R.upsets[0];
     const finished = !R.nextDay;
     view.innerHTML = `
       <div class="page-title"><span class="kicker">${esc(season.label)} &middot; ${R.games.length} games</span><h1>Day ${day} is in the books</h1>
-        <p>${top ? `Upset of the day: <b>${esc(apName(teams[top.w]))}</b> beat ${esc(apName(teams[top.l]))} ${Math.max(top.ptsA, top.ptsB)}-${Math.min(top.ptsA, top.ptsB)}, a ${pct(top.pWin)} shot going in. ` : ""}${R.upsets.length} upset${R.upsets.length === 1 ? "" : "s"} in all, ${R.overtime.length} overtime game${R.overtime.length === 1 ? "" : "s"}, home teams ${R.homeRecord}. ${R.fellUnbeaten.length ? `Lost their perfect record: ${R.fellUnbeaten.map((x) => esc(x.name)).join(", ")}. ` : ""}${R.unbeatenNow} unbeaten left${R.unbeatenBefore !== R.unbeatenNow ? ` (was ${R.unbeatenBefore})` : ""}.</p></div>
+        <p>${top ? `Upset of the day: <b>${esc(gameName(teams[top.w], top))}</b> beat ${esc(gameName(teams[top.l], top))} ${Math.max(top.ptsA, top.ptsB)}-${Math.min(top.ptsA, top.ptsB)}, a ${pct(top.pWin)} shot going in. ` : ""}${R.upsets.length} upset${R.upsets.length === 1 ? "" : "s"} in all, ${R.overtime.length} overtime game${R.overtime.length === 1 ? "" : "s"}, home teams ${R.homeRecord}. ${R.fellUnbeaten.length ? `Lost their perfect record: ${R.fellUnbeaten.map((x) => esc(x.name)).join(", ")}. ` : ""}${R.unbeatenNow} unbeaten left${R.unbeatenBefore !== R.unbeatenNow ? ` (was ${R.unbeatenBefore})` : ""}.</p></div>
       <div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
         <div class="btn-row">
           ${finished ? `<a class="btn" href="play.html">Back to the desk</a>` : `<a class="btn" id="goNext" href="play.html">Start day ${R.nextDay} (${R.nextGames} games)</a>`}
@@ -37,7 +37,7 @@ import { dayRecap, dayDone } from "../league/recap.js";
           </tbody></table></div></div>
         <div class="stack">
           <div class="card plain"><div class="card-head"><h2>Upsets</h2><span class="muted">chance going in</span></div>
-            ${R.upsets.length ? `<div class="table-wrap"><table><tbody>${R.upsets.slice(0, 8).map((g) => `<tr><td>${teamLink(teams[g.w])}</td><td class="faint">over</td><td>${esc(teams[g.l].name)}</td><td class="r num">${Math.max(g.ptsA, g.ptsB)}-${Math.min(g.ptsA, g.ptsB)}</td><td class="r num warm">${pct(g.pWin)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">Chalk all day. Every favorite won.</p>'}</div>
+            ${R.upsets.length ? `<div class="table-wrap"><table><tbody>${R.upsets.slice(0, 8).map((g) => `<tr><td>${gameLink(teams[g.w], g, false)}</td><td class="faint">over</td><td>${seedTag(seedOf(g.l, g))}${esc(teams[g.l].name)}</td><td class="r num">${Math.max(g.ptsA, g.ptsB)}-${Math.min(g.ptsA, g.ptsB)}</td><td class="r num warm">${pct(g.pWin)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">Chalk all day. Every favorite won.</p>'}</div>
           <div class="card plain"><div class="card-head"><h2>Biggest movers</h2><span class="muted">rating change today</span></div>
             <div class="table-wrap"><table><tbody>
               ${R.risers.map((x) => `<tr><td>${teamLink(teams[x.id])}</td><td class="r num muted">${x.rec}</td><td class="r num">#${x.rank} <span class="faint">(${x.prev})</span></td><td class="r num up">${signed(x.delta)}</td></tr>`).join("")}

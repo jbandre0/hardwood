@@ -59,6 +59,7 @@ export async function activeSeasonId() {
 export function setActiveSeason(id) { try { localStorage.setItem(modeKey("season"), id); } catch { /* ignore */ } }
 
 let LOGOS = {}; // team slug -> {f, t?} (set when a season loads)
+let SEEDS = new Map(); // team id -> {seed, region, ff}: the loaded season's NCAA field (set when a season loads)
 const cores = new Map();
 export function loadCore(seasonId) {
   const key = seasonId || "__active";
@@ -107,6 +108,7 @@ async function buildCore(seasonId) {
   for (const g of games) if (g.a != null) { teamGames[g.a].push(g); teamGames[g.b].push(g); }
   const ncaa = { ...(data.ncaa || {}), field: state.content.field || (data.ncaa && data.ncaa.field) || [] };
   const seed = new Map(); for (const f of ncaa.field) seed.set(f.team, { seed: f.seed, region: f.region, ff: f.ff });
+  SEEDS = seed;
   const confs = [...new Set(teams.map((t) => t.conf))].sort((x, y) => x.localeCompare(y));
   const season = { id, label: info ? info.label : id, status: info ? info.status : "complete", day: lastPlayedDay(state), played: playedCount(state), total: state.games.length, regularSeasonDays: 42 };
   const meta = { ...(data.meta || {}), version: (data.meta && data.meta.version) || "v9" };
@@ -141,7 +143,22 @@ export const apTag = (t) => (t && t.ap ? `<i class="ap-tag" title="AP rank">#${t
 /** plain-text name with the AP rank in front ("#11 Baylor") */
 export const apName = (t) => (t.ap ? `#${t.ap} ` : "") + t.name;
 /** a linked team; the latest AP rank rides along unless { ap: false } (history pages, past results, the AP table itself) */
-export const teamLink = (t, opts = {}) => `<a class="team-link" href="team.html?t=${t.slug}">${badge(t)}<span>${opts.ap === false ? "" : apTag(t)}${esc(t.name)}</span></a>`;
+export const teamLink = (t, opts = {}) => `<a class="team-link" href="team.html?t=${t.slug}">${badge(t)}<span>${opts.tag != null ? opts.tag : opts.ap === false ? "" : apTag(t)}${esc(t.name)}</span></a>`;
+
+// ---------- NCAA tournament games: every team shows its seed (not its AP rank), and the better seed sits on the left ----------
+/** the team's seed in an NCAA tournament game, else null */
+export const seedOf = (id, g) => (g && g.type === "NCAA" && SEEDS.has(id) ? SEEDS.get(id).seed : null);
+export const seedTag = (s) => (s == null ? "" : `<i class="seed-tag" title="NCAA tournament seed">${s}</i> `);
+/** the tag a team wears in game g: its seed in an NCAA game, its AP rank otherwise (or nothing when ap = false) */
+export const gameTag = (t, g, ap = true) => { const s = seedOf(t.id, g); return s != null ? seedTag(s) : ap ? apTag(t) : ""; };
+/** plain-text name for game g ("(3) Colorado" in the tournament, "#11 Baylor" otherwise) */
+export const gameName = (t, g) => { const s = seedOf(t.id, g); return s != null ? `(${s}) ${t.name}` : apName(t); };
+/** a linked team wearing its tag for game g */
+export const gameLink = (t, g, ap = true) => teamLink(t, { tag: gameTag(t, g, ap) });
+/** true when game g should be shown B-first: an NCAA game whose second team has the lower seed number */
+export const flipped = (g) => { if (!g || g.type !== "NCAA") return false; const a = SEEDS.get(g.a), b = SEEDS.get(g.b); return !!(a && b && b.seed < a.seed); };
+/** game g with its sides swapped for display when flipped (a/b, points, and a `flip` flag) */
+export const oriented = (g) => (flipped(g) ? { ...g, a: g.b, b: g.a, ptsA: g.ptsB, ptsB: g.ptsA, flip: true } : g);
 export const teamLinkPlain = (t) => teamLink(t, { ap: false });
 export const teamHref = (t) => `team.html?t=${t.slug}`;
 

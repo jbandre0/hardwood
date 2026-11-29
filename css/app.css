@@ -436,6 +436,12 @@ tr.on-deck td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .ap-tag { font-style: normal; font-weight: 800; font-size: .82em; color: var(--peach); margin-right: 1px; letter-spacing: .01em; }
 :root[data-theme="light"] .ap-tag { color: #1f6b4e; }   /* dark green: the peach tag is unreadable on cream */
 .mh-team h2 .ap-tag, .sb-team .ap-tag, .wv-team b .ap-tag { font-size: .62em; vertical-align: .18em; margin-right: 6px; }
+/* NCAA tournament games: every team wears its seed instead of an AP rank, and the better seed is shown on the left */
+.seed-tag { display: inline-block; min-width: 1.5em; padding: 0 .3em; margin-right: 4px; border-radius: 4px; font-style: normal; font-weight: 800; font-size: .78em; line-height: 1.45; text-align: center; color: var(--card); background: var(--peach); font-variant-numeric: tabular-nums; }
+:root[data-theme="light"] .seed-tag { color: #fff; background: #1f6b4e; }
+.wv-team b .seed-tag { font-size: .7em; vertical-align: .12em; }
+.wv-board.flip [data-s="A"] { order: 3; } .wv-board.flip .wv-mid { order: 2; }
+@media (max-width: 720px) { .wv-board.flip .wv-mid { order: -1; } }
 /* Bracketology: movement since last week */
 .mv { font-weight: 800; font-size: .76rem; white-space: nowrap; }
 .mv.up { color: var(--mint, #6FCF97); } .mv.down { color: #e07a7a; } .mv.new, .mv.in { color: var(--peach, #FFD6A5); } .mv.out { color: #e07a7a; } .mv.same { color: var(--faint); font-weight: 500; }

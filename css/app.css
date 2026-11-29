@@ -275,7 +275,7 @@ select:focus, input:focus { border-color: var(--accent); outline: none; }
   body.nav-open::after { content: ""; position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 40; }
   .menu-btn { display: grid; }
   .season-chip { display: none; }
-  .cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .cols-2, .cols-main { grid-template-columns: minmax(0, 1fr); }
   .hero { padding: 24px 20px; }
   .versus { grid-template-columns: 1fr; } .versus .vs { display: none; }
   .matchup-head { grid-template-columns: 1fr; text-align: left; } .mh-team.right { flex-direction: row; text-align: left; }

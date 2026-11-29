@@ -5,6 +5,7 @@ import { saveOverlay } from "../league/store.js";
 import { statsAsOf } from "../league/insights.js";
 import { PICK_COUNT, gamesFor, prunePicks, setPick, isSlot, slotTeams, seedMap, slotRating, completePicks, chalkPicks, ratingPicks, scoreEntry, ROUND_POINTS, ROUND_NAMES } from "../league/challenge.js";
 import { articleHTML } from "../data.js";
+import { semiPairs } from "../league/tournament.js";
 
 const REGIONS = ["East", "South", "West", "Midwest"];
 
@@ -81,11 +82,12 @@ const REGIONS = ["East", "South", "West", "Midwest"];
           ${["Round of 64", "Round of 32", "Sweet 16", "Elite Eight"].map((l) => `<div class="round-label">${l}</div>`).join("")}${col(ids(5814, 8, 8))}${col(ids(5846, 4, 4))}${col(ids(5862, 2, 2))}<div class="round">${box(5870 + r)}</div></section>`;
       };
       const champ = picks[5876];
-      return `<div class="bracket-scroll"><div class="bracket">${region("East", false)}${region("West", true)}
-        <div class="ff-center"><div><div class="round-label" style="margin-bottom:6px">East vs South</div>${box(5874)}</div>
+      const P = semiPairs(field);
+      return `<div class="bracket-scroll"><div class="bracket">${region(P[0][0], false)}${region(P[1][0], true)}
+        <div class="ff-center"><div><div class="round-label" style="margin-bottom:6px">${P[0][0]} vs ${P[0][1]}</div>${box(5874)}</div>
           <div class="champ-card"><div class="crown">${champ != null ? "Champion pick" : "Pick a champion"}</div>${champ != null ? `${isSlot(real(champ)) ? "" : badge(teams[real(champ)], 64)}<h2>${esc(nameOf(champ))}</h2>` : "<h2>?</h2>"}<div style="margin-top:14px">${box(5876)}</div></div>
-          <div><div class="round-label" style="margin-bottom:6px">West vs Midwest</div>${box(5875)}</div></div>
-        ${region("South", false)}${region("Midwest", true)}</div></div>
+          <div><div class="round-label" style="margin-bottom:6px">${P[1][0]} vs ${P[1][1]}</div>${box(5875)}</div></div>
+        ${region(P[0][1], false)}${region(P[1][1], true)}</div></div>
         <div class="card" style="margin-top:14px"><div class="card-head"><h3 style="margin:0">First Four</h3><span class="muted">Day 48, Dayton</span></div><div class="grid cols-2" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${firstFour()}</div><p class="faint" style="margin:10px 0 0;font-size:.82rem">Not picked and not scored, like ESPN: each play-in sits in the round of 64 as one slot, and picking the slot means whoever wins it.</p></div>`;
     }
 

@@ -36,6 +36,10 @@ add({ kind: "outsBoard", beats: bars(5), mood: "dark", ev: [{ b: 0, k: "swish" }
 add({ kind: "outro", beats: bars(8), ev: [{ b: 0, k: "swish" }, { b: 4, k: "shimmer" }, { b: 16, k: "hit" }] });
 
 let t = 0; clips.forEach((c, i) => { c.n = i; c.start = +t.toFixed(4); t += c.dur; });
-fs.writeFileSync(path.join(dir, "plan.json"), JSON.stringify({ season, PER, regions: REGIONS, total: +t.toFixed(3), clips }, null, 1));
+// finale quadrants like the bracket: left column = semifinal 1's regions, right column = semifinal 2's (No. 1 overall vs No. 4, No. 2 vs No. 3)
+const ones = field.filter((x) => x.seed === 1 && !x.ff && x.overall).sort((a, b) => a.overall - b.overall).map((x) => x.region);
+const pairs = ones.length === 4 ? [[ones[0], ones[3]], [ones[1], ones[2]]] : [["East", "South"], ["West", "Midwest"]];
+const finaleRegions = [pairs[0][0], pairs[1][0], pairs[0][1], pairs[1][1]];
+fs.writeFileSync(path.join(dir, "plan.json"), JSON.stringify({ season, PER, regions: REGIONS, finaleRegions, total: +t.toFixed(3), clips }, null, 1));
 const kinds = {}; clips.forEach((c) => { kinds[c.kind] = (kinds[c.kind] || 0) + 1; });
 console.log("clips:", clips.length, JSON.stringify(kinds), "| total", (t / 60).toFixed(1), "min | longest team clip", Math.max(...clips.filter((c) => c.kind === "team").map((c) => c.dur)).toFixed(1) + "s");

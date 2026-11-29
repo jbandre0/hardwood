@@ -280,7 +280,7 @@ function finaleScene(c, s) {
   const k = easeOut(seg(s, 0, .7)); text("THE FIELD OF 68", W / 2, 96, { font: "800 84px BC", ls: "14px", alpha: k, stroke: "rgba(255,214,165,.85)", sw: 6 });
   text("SELECTION SUNDAY  ·  SEASON " + SEASON + "  ·  THE FIRST FOUR TIPS OFF ON DAY 48", W / 2, 148, { font: "600 24px B", fill: "rgba(255,214,165,.85)", ls: "8px", alpha: k });
   const qx = [60, 990], qy = [185, 625], cw = 108, rh = 190;
-  PLAN.regions.forEach((R, ri) => {
+  (PLAN.finaleRegions || PLAN.regions).forEach((R, ri) => {
     const x0 = qx[ri % 2], y0 = qy[Math.floor(ri / 2)], teams = FIELD.filter((t) => t.region === R);
     glass(x0, y0, 870, 410, 22, { alpha: .08, stroke: .4 }); text(R.toUpperCase(), x0 + 24, y0 + 36, { font: "800 34px BC", fill: "#ffd6a5", ls: "8px", align: "left" });
     SEED_ORDER.forEach((sd, si) => {

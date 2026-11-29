@@ -12,6 +12,8 @@ if (process.env.WORKER_ID === undefined) {   // coordinator
 } else {
   (async () => {
     const id = +process.env.WORKER_ID, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const ROOT = path.join(__dirname, 'web'), MIME = { '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+    await p.route('http://localhost:8011/**', (route) => { const u = new URL(route.request().url()); const f = path.join(fs.realpathSync(ROOT), decodeURIComponent(u.pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' }); route.fulfill({ status: 200, contentType: MIME[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
     p.on('pageerror', (e) => { console.error('PAGE ERROR', e.message); process.exitCode = 1; });
     await p.goto(`http://localhost:8011/index.html?d=${D}`); await p.evaluate(() => window.ready);
     const mine = plan.clips.filter((c) => c.n % nw === id && (!only || only.has(c.n)));

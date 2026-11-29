@@ -1,5 +1,11 @@
 // Builds the Selection Sunday field privately. Prints ONLY counts and validation results (never team names).
 // usage: node build_field.mjs <export.json> <champs.json> <outdir>
+// committee.json (private, next to this script, never committed) is the committee's own work, never a formula:
+//   { "scurve": [68 teams as 64 slots, best first: a team id, or {"ff": 1-4, "teams": [id, id]} for a First Four game],
+//     "pin": { "<id>": "East" | "South" | "West" | "Midwest", ... }   (optional: regions for the top four lines, chosen by hand),
+//     "firstFourOut": [4 ids], "nextFourOut": [4 ids] }
+// The first four slots are the No. 1 seeds in overall order: they get `overall` 1-4, which sets the Final Four pairings
+// (No. 1 overall's region plays No. 4's, No. 2's plays No. 3's; see semiPairs in js/league/tournament.js).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,27 +17,19 @@ const LEAGUE = JSON.parse(fs.readFileSync("/home/user/hardwood/data/league.json"
 const T = X.teams, byId = new Map(T.map((t) => [t.id, t])), nameOf = (id) => LEAGUE[id].name;
 const CFG = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "committee.json"), "utf8"));
 
-// ---- selection
+// ---- selection and seeding: the committee's own S-curve (committee.json "scurve"), no formula
 const autoIds = new Set(Object.values(champs));
-const pool = T.filter((t) => !autoIds.has(t.id)).sort((a, b) => b.boardScore - a.boardScore);
-let atLarge = pool.slice(0, 37).map((t) => t.id).filter((id) => !CFG.removeAtLarge.includes(id));
-atLarge.push(...CFG.addAtLarge);
-if (atLarge.length !== 37 || new Set(atLarge).size !== 37) throw new Error("at-large count " + atLarge.length);
-const bump = (X.boardSettings && X.boardSettings.seedBump) ?? 2;
-const atLargeSorted = atLarge.map((id) => byId.get(id)).sort((a, b) => b.boardScore - a.boardScore);
-const ffLarge = atLargeSorted.slice(-4);                                          // the four weakest at-large teams play in
-const autosSorted = [...autoIds].map((id) => byId.get(id)).sort((a, b) => b.boardScore - a.boardScore);
-const ffAuto = autosSorted.slice(-4);                                             // the four weakest automatic bids play in
-const score = (t) => t.boardScore + (atLarge.includes(t.id) && !ffLarge.includes(t) ? bump : 0);
-
-// ---- seeding: every slot (a team, or a First Four pair) goes where its score belongs on the S-curve
-const slots = [];
-for (const t of [...atLargeSorted.slice(0, -4), ...autosSorted.slice(0, -4)]) slots.push({ teams: [t], s: score(t) });
-[[ffLarge.slice(0, 2), 1], [ffLarge.slice(2, 4), 2], [ffAuto.slice(0, 2), 3], [ffAuto.slice(2, 4), 4]].forEach(([ts, g]) => slots.push({ teams: ts, ff: g, s: (score(ts[0]) + score(ts[1])) / 2 }));
-slots.sort((a, b) => b.s - a.s);
+if (!CFG.scurve) throw new Error("committee.json needs a full scurve");
+const slots = CFG.scurve.map((x, i) => typeof x === "number" ? { teams: [byId.get(x)], s: -i } : { teams: x.teams.map((id) => byId.get(id)), ff: x.ff, s: -i });
+const allIds = slots.flatMap((sl) => sl.teams.map((t) => t.id));
+const atLarge = allIds.filter((id) => !autoIds.has(id));
+if (slots.length !== 64 || allIds.length !== 68 || new Set(allIds).size !== 68) throw new Error("scurve size " + slots.length + "/" + allIds.length);
+if ([...autoIds].some((id) => !allIds.includes(id)) || atLarge.length !== 37) throw new Error("autos missing or at-large " + atLarge.length);
+const rankOf = new Map(); slots.forEach((sl, i) => sl.teams.forEach((t) => rankOf.set(t.id, i)));
+const score = (t) => -rankOf.get(t.id);
 const regionsFor = (line) => (line % 2 === 1 ? REGIONS : [...REGIONS].reverse());
 const picks = [];
-slots.forEach((slot, i) => { const line = Math.floor(i / 4) + 1, region = regionsFor(line)[i % 4]; for (const t of slot.teams) picks.push({ group: "Field", team: t.id, seed: line, region, bid: autoIds.has(t.id) ? "Auto" : "At-large", ff: slot.ff || null }); });
+slots.forEach((slot, i) => { const line = Math.floor(i / 4) + 1, region = regionsFor(line)[i % 4]; for (const t of slot.teams) picks.push({ group: "Field", team: t.id, seed: line, region: (CFG.pin && CFG.pin[t.id]) || region, bid: autoIds.has(t.id) ? "Auto" : "At-large", ff: slot.ff || null, ...(line === 1 && !slot.ff ? { overall: i + 1 } : {}) }); });
 const confOf = new Map(T.map((t) => [t.id, t.conf]));
 const left = separateConferences(picks, confOf);
 
@@ -46,7 +44,7 @@ while (improved && guard++ < 60) {
   for (let s = 1; s <= 16 && !improved; s++) for (const R1 of REGIONS) for (const R2 of REGIONS) {
     if (R1 >= R2 || improved) continue;
     const A = slotAt(R1, s), B = slotAt(R2, s); if (!A.length || !B.length) continue;
-    if (s === 1 && (A[0].region === "East" || B[0].region === "East")) continue;    // the overall No. 1 seed stays in the East
+    if (s <= 4 && CFG.pin) continue;                                                  // the committee placed the top four lines by hand
     const before = regionPairs(); swapSlots(A, B);
     if (conferenceConflicts(field, confOf).length === 0 && regionPairs() < before) improved = true; else swapSlots(B, A);
   }
@@ -122,7 +120,7 @@ for (const R of REGIONS) {
   SEED_ORDER.forEach((sd, slotIndex) => {
     const here = field.filter((p) => p.region === R && p.seed === sd);
     here.sort((a, b) => score(byId.get(b.team)) - score(byId.get(a.team)));
-    here.forEach((p, k) => { const t = byId.get(p.team), name = nameOf(t.id); out.push({ id: t.id, name, slug: LEAGUE[t.id].slug, logo: "assets/logos/" + LOGOS[LEAGUE[t.id].slug].f, seed: sd, region: R, slotIndex, bid: p.bid, ff: p.ff, ffPos: p.ff ? k : null, rec: `${t.W}-${t.L}`, conf: t.conf, blurb: blurb(t, p.bid === "Auto"), confRec: `${t.confW}-${t.confL}` }); });
+    here.forEach((p, k) => { const t = byId.get(p.team), name = nameOf(t.id); out.push({ id: t.id, name, slug: LEAGUE[t.id].slug, logo: "assets/logos/" + LOGOS[LEAGUE[t.id].slug].f, seed: sd, region: R, slotIndex, bid: p.bid, ff: p.ff, overall: p.overall || null, ffPos: p.ff ? k : null, rec: `${t.W}-${t.L}`, conf: t.conf, blurb: blurb(t, p.bid === "Auto"), confRec: `${t.confW}-${t.confL}` }); });
   });
 }
 const outs = [...CFG.firstFourOut, ...CFG.nextFourOut].map((id, i) => { const t = byId.get(id); return { id, name: nameOf(id), slug: LEAGUE[id].slug, logo: "assets/logos/" + LOGOS[LEAGUE[id].slug].f, rank: i + 1, group: i < 4 ? "FIRST FOUR OUT" : "NEXT FOUR OUT", rec: `${t.W}-${t.L}`, conf: t.conf, blurb: whyOut(t, i + 1) }; });

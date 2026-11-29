@@ -1,5 +1,5 @@
 // Helpers for the tournament field: validate a set of committee picks, suggest a field from the Board, and compare weeks.
-export const REGIONS = ["East", "South", "West", "Midwest"];   // overall No. 1 seed goes East (workbook layout)
+export const REGIONS = ["East", "South", "West", "Midwest"];   // the suggester puts the overall No. 1 seed East; the committee may put it anywhere (from Season 6 the 1 seeds carry `overall` 1-4, which sets the Final Four pairings: see semiPairs in tournament.js)
 
 // The four "pods" of a region: the teams in a pod can meet in the round of 64 or the round of 32.
 const POD_OF = { 1: 0, 16: 0, 8: 0, 9: 0, 5: 1, 12: 1, 4: 1, 13: 1, 6: 2, 11: 2, 3: 2, 14: 2, 7: 3, 10: 3, 2: 3, 15: 3 };
@@ -36,6 +36,13 @@ export function validateField(picks, confOf = null) {
     if (!(p.seed >= 1 && p.seed <= 16)) { errors.push("Every team needs a seed from 1 to 16."); break; }
     if (!REGIONS.includes(p.region)) { errors.push("Every team needs a region (East, South, West or Midwest)."); break; }
     const k = `${p.region}|${p.seed}`; slots.set(k, (slots.get(k) || 0) + 1);
+  }
+  // the 1 seeds' overall ranks (optional; all four or none): 1-4, once each, only on 1 seeds
+  const ranked = field.filter((p) => p.overall != null);
+  if (ranked.length) {
+    const ones = field.filter((p) => p.seed === 1 && !p.ff);
+    if (ranked.some((p) => p.seed !== 1 || p.ff) || ranked.length !== 4 || new Set(ranked.map((p) => p.overall)).size !== 4 || ranked.some((p) => ![1, 2, 3, 4].includes(p.overall)) || ones.length !== 4)
+      errors.push("The No. 1 seeds' overall ranks (1-4) must be set once each on the four 1 seeds, or not at all.");
   }
   for (const r of REGIONS) for (let s = 1; s <= 16; s++) {
     const n = slots.get(`${r}|${s}`) || 0;
@@ -81,9 +88,13 @@ export function suggestField(rows, atLarge = 37, champs = null) {
   slots.sort((a, b) => b.s - a.s);
   const picks = [];
   const regionsFor = (line) => (line % 2 === 1 ? REGIONS : [...REGIONS].reverse());
-  const place = (r, seed, region, ffGame) => picks.push({ group: "Field", team: r.team, seed, region, bid: autoIds.has(r.team) ? "Auto" : "At-large", ff: ffGame || null, bubble: null, note: "" });
-  slots.forEach((slot, i) => { const line = Math.floor(i / 4) + 1, region = regionsFor(line)[i % 4]; for (const r of slot.teams) place(r, line, region, slot.ff); });
+  const place = (r, seed, region, ffGame, overall) => picks.push({ group: "Field", team: r.team, seed, region, bid: autoIds.has(r.team) ? "Auto" : "At-large", ff: ffGame || null, ...(overall ? { overall } : {}), bubble: null, note: "" });
+  slots.forEach((slot, i) => { const line = Math.floor(i / 4) + 1, region = regionsFor(line)[i % 4]; for (const r of slot.teams) place(r, line, region, slot.ff, line === 1 && !slot.ff ? i + 1 : null); });
   separateConferences(picks, new Map(rows.map((r) => [r.team, r.conf])));
+  // a conference swap can (rarely) move a slot off the 1 line: the overall ranks stay on whoever ends up a 1 seed, in S-curve order
+  const ones = picks.filter((p) => p.seed === 1 && !p.ff);
+  for (const p of picks) if (p.overall && (p.seed !== 1 || p.ff)) delete p.overall;
+  if (ones.length === 4 && ones.some((p) => !p.overall)) ones.sort((a, b) => (a.overall || 9) - (b.overall || 9)).forEach((p, i) => { p.overall = i + 1; });
   firstOut.forEach((r, k) => picks.push({ group: "First Four Out", team: r.team, seed: null, region: null, bid: null, ff: null, bubble: k + 1, note: "" }));
   nextOut.forEach((r, k) => picks.push({ group: "Next Four Out", team: r.team, seed: null, region: null, bid: null, ff: null, bubble: k + 5, note: "" }));
   return picks;

@@ -1,5 +1,6 @@
 import { shell, fail } from "../ui.js";
 import { loadCore, articleHTML, esc, badge, teamHref, ROUND_BY_DAY } from "../data.js";
+import { semiPairs } from "../league/tournament.js";
 
 // standard bracket order of R64 matchups inside a region (by seed pairs)
 const PAIRS = [[1, 16], [8, 9], [5, 12], [4, 13], [6, 11], [3, 14], [7, 10], [2, 15]];
@@ -29,7 +30,7 @@ const LABELS = ["First Round", "Second Round", "Sweet 16", "Elite Eight"];
     };
 
     // a first-round game that waits on a First Four winner doesn't exist yet: show the known team and the two it waits on
-    const field = core.ncaa.field || [];
+    const field = core.ncaa.field || [], P = semiPairs(field);   // left column = the regions of semifinal 1, right column = semifinal 2
     const ffWinner = (g) => { const w = ncaa.find((x) => x.day === 48 && x.ptsA != null && field.some((f) => f.ff === g && (f.team === x.a || f.team === x.b))); return w ? w.w : null; };
     const pendingBox = (R, k) => {
       const side = (sd) => {
@@ -93,14 +94,14 @@ const LABELS = ["First Round", "Second Round", "Sweet 16", "Elite Eight"];
         <p>Sixty-eight teams, seven days, one net. Peach seed numbers mark upsets. Scroll sideways on a phone.</p></div>
       <div class="card" style="margin-bottom:18px;padding:22px 18px">
         <div class="bracket-scroll"><div class="bracket">
-          ${regionHTML("East", false)}${regionHTML("West", true)}
+          ${regionHTML(P[0][0], false)}${regionHTML(P[1][0], true)}
           <div class="ff-center">
             ${ff[0] ? semi(ff[0]) : "<div></div>"}
             <div class="champ-card"><div class="crown">National champion</div>${champ ? `${badge(champ, 64)}<h2>${esc(champ.name)}</h2><div class="muted" style="color:rgba(255,244,230,.8)">${champ.w}-${champ.l}</div>` : "<h2>TBD</h2>"}
               <div style="margin-top:14px">${gameBox(title)}</div></div>
             ${ff[1] ? semi(ff[1]) : "<div></div>"}
           </div>
-          ${regionHTML("South", false)}${regionHTML("Midwest", true)}
+          ${regionHTML(P[0][1], false)}${regionHTML(P[1][1], true)}
         </div></div>
       </div>
       <div class="card" style="margin-bottom:18px">

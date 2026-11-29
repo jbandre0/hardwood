@@ -4,3 +4,9 @@ __pycache__/
 .DS_Store
 exports/*
 !exports/.gitkeep
+
+# Selection Sunday video kit: private committee work and rendered data never go in the repo
+video-kit/season-reveal/committee.json
+video-kit/season-reveal/champs.json
+video-kit/season-reveal/web
+video-kit/season-reveal/clips

@@ -58,7 +58,14 @@ comparisons in the article.
   your judgment of the likeliest champion from standings, results, head-to-head and quality, explain the close ones; after day 47: the actual
   champion). Mark them `"bid": "Auto"`.
 - 37 at-large bids. Every other field team is `"bid": "At-large"`.
-- Seeds 1-16 in four regions: East, South, West, Midwest. Overall No. 1 seed goes to the East.
+- Seeds 1-16 in four regions: East, South, West, Midwest. The overall No. 1 seed can go in any region (the committee's
+  call; there's no geography in this league).
+- **Final Four pairings mirror the real committee (from Season 6):** rank the four 1 seeds on the S-curve with
+  `"overall": 1` to `4`. No. 1 overall's region plays No. 4's in the Final Four, and No. 2's plays No. 3's, so the top
+  two teams can only meet in the title game (`semiPairs` in `js/league/tournament.js`; every page, the bracket challenge,
+  the video and `tools/print_bracket.cjs` follow it). Put `overall` on the four 1 seeds of every field you publish, weekly
+  editions and the official field alike, and say in the article which regions meet. Seasons 1-5 have no ranks and keep
+  their East vs South / West vs Midwest wiring; never add ranks to a season whose field is already published.
 - First Four (the commissioner's rule since Season 3 week 9): four play-in games. Two are the last four at-large teams
   (`"ff": 1` and `2`), two are the four weakest automatic bids (`"ff": 3` and `4`). A play-in game is NOT pinned to the
   11 or 16 line: it is one bracket slot, seeded where its two teams belong on the S-curve, like every other slot. In a
@@ -105,7 +112,7 @@ Write the draft to `<scratch>/edition-week-N.json`:
 ```json
 { "season": "season-2", "week": 5, "afterDay": 15,
   "headline": "Week 5: ...", "body": "Good morning from Bracketology HQ. ...",
-  "field": [ { "team": "Alabama", "seed": 1, "region": "East", "bid": "Auto", "ff": null, "note": "optional one-liner" } ],
+  "field": [ { "team": "Alabama", "seed": 1, "region": "East", "bid": "Auto", "ff": null, "overall": 1, "note": "optional one-liner" } ],
   "firstFourOut": ["..."], "nextFourOut": ["..."] }
 ```
 `week` = the export's `nextWeek`; `afterDay` = the export's `throughDay`.
@@ -127,6 +134,15 @@ node tools/save_backup.mjs <export.json>
 Commit `data/editions.json` and `data/backups/latest.json` (and `data/challenge.json` when you filed one) together with a message like `Bracketology: Season 2 week 5`
 and push to `main` (the site deploys from `main` in about a minute). Retry pushes on network errors. If the export has
 no backup inside (an old export), publish anyway and tell the commissioner the backup step was skipped.
+
+## 4a. Selection Sunday: the official field (after day 47)
+
+The committee's field is the commissioner's to see first: build it privately with `video-kit/season-reveal` (its README;
+a full committee job, never the Board's formula), make the reveal video, and publish only once they've watched it.
+Then add it to `data/official-fields.json` under the season id: `{ "official": true, "publishedAt": "<date>", "field":
+[{ "region", "seed", "team" (id), "ff", "record", "overall" (1-4 on the four 1 seeds only) }] }` (the kit's `picks.json`
+has everything). The site adopts it over any field built in the browser until the first NCAA game is played. The
+printable bracket: `node tools/print_bracket.cjs <season-id> <out.pdf>`.
 
 ## 4b. File Bracketology HQ's bracket challenge entry (once the NCAA field exists)
 

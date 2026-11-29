@@ -4,6 +4,7 @@ import { combobox } from "../combobox.js";
 import { computeBoard, BOARD_DEFAULTS } from "../league/bracketology.js";
 import { suggestField, validateField, movement, fieldChanges, REGIONS } from "../league/field.js";
 import { setContent, toOverlay } from "../league/league.js";
+import { semiPairs } from "../league/tournament.js";
 import { saveOverlay } from "../league/store.js";
 import { downloadSeasonExport } from "../export-download.js";
 
@@ -94,13 +95,14 @@ import { downloadSeasonExport } from "../export-download.js";
       };
       const ones = field.filter((p) => p.seed === 1 && !p.ff).map((p) => p);
       const ffGames = [1, 2, 3, 4].map((k) => field.filter((p) => p.ff === k)).filter((x) => x.length === 2);
+      const P = semiPairs(field);
       return `<div class="card" style="margin-bottom:18px;padding:22px 18px"><div class="bracket-scroll"><div class="bracket">
-          ${region("East", false)}${region("West", true)}
-          <div class="ff-center"><div class="muted" style="text-align:center"><div class="round-label">Final Four</div>East vs South</div>
+          ${region(P[0][0], false)}${region(P[1][0], true)}
+          <div class="ff-center"><div class="muted" style="text-align:center"><div class="round-label">Final Four</div>${P[0][0]} vs ${P[0][1]}</div>
             <div class="champ-card"><div class="crown">Projected No. 1 seeds</div>${ones.map((p) => `<div style="margin:6px 0"><b>${esc(teams[p.team].name)}</b> <span style="opacity:.75">${esc(p.region)}</span></div>`).join("")}
               ${ffGames.length ? `<div class="crown" style="margin-top:14px">First Four (Dayton)</div>${ffGames.map((g) => `<div style="font-size:.85rem;margin:4px 0">${g[0].seed}: ${esc(teams[g[0].team].name)} vs ${esc(teams[g[1].team].name)}</div>`).join("")}` : ""}</div>
-            <div class="muted" style="text-align:center"><div class="round-label">Final Four</div>West vs Midwest</div></div>
-          ${region("South", false)}${region("Midwest", true)}
+            <div class="muted" style="text-align:center"><div class="round-label">Final Four</div>${P[1][0]} vs ${P[1][1]}</div></div>
+          ${region(P[0][1], false)}${region(P[1][1], true)}
         </div></div><p class="faint" style="margin:12px 0 0;font-size:.82rem"><span class="mv up">▲2</span> moved up two seed lines since last week, <span class="mv down">▼2</span> down two, <span class="mv new">NEW</span> / <span class="mv in">IN</span> newly in the field. A peach edge marks an automatic bid (projected conference champion). Two names in one slot are a First Four game. Scroll sideways on a phone.</p></div>`;
     }
 

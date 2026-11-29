@@ -74,6 +74,21 @@ export function tournamentSeeds(confTeams, games) {
 
 // ---------------- NCAA tournament ----------------
 export const NCAA_REGIONS = ["East", "South", "West", "Midwest"];
+/** Seasons 1-5 (and any field without overall ranks): East plays South and West plays Midwest in the Final Four. */
+export const LEGACY_SEMIS = [["East", "South"], ["West", "Midwest"]];
+/**
+ * The Final Four pairings, the way the real committee sets them (from Season 6): the No. 1 overall seed's region plays
+ * the No. 4 overall seed's region, and No. 2's plays No. 3's, so the top two teams can only meet in the title game.
+ * The committee records the order on the four 1 seeds of the field as `overall` (1-4). A field without it (every field
+ * before Season 6) keeps the legacy pairing, so finished seasons replay exactly as they were played.
+ * Returns [[regionA, regionB], [regionC, regionD]]: game 5874 is A vs B (it includes the No. 1 overall seed), 5875 is C vs D.
+ */
+export function semiPairs(field) {
+  const ones = (field || []).filter((f) => f.seed === 1 && !f.ff && f.overall >= 1 && f.overall <= 4);
+  if (ones.length !== 4 || new Set(ones.map((f) => f.overall)).size !== 4 || new Set(ones.map((f) => f.region)).size !== 4) return LEGACY_SEMIS;
+  const reg = (n) => ones.find((f) => f.overall === n).region;
+  return [[reg(1), reg(4)], [reg(2), reg(3)]];
+}
 const R64_PAIRS = [[1, 16], [8, 9], [5, 12], [4, 13], [6, 11], [3, 14], [7, 10], [2, 15]];
 export const NCAA_FIRST_ID = 5810;   // First Four 5810-5813, R64 5814-5845, R32 5846-5861, S16 5862-5869, E8 5870-5873, FF 5874-5875, title 5876
 
@@ -117,9 +132,10 @@ export function ncaaGames(field, winnerOf) {
     }
     regionWin = next;
   }
-  const champs = regionWin.map((x) => x[0]);   // East, South, West, Midwest
-  const f1 = add(id++, 53, "Final Four", champs[0], champs[1]);
-  const f2 = add(id++, 53, "Final Four", champs[2], champs[3]);
+  const champ = new Map(NCAA_REGIONS.map((R, r) => [R, regionWin[r][0]]));   // region -> its champion
+  const [p1, p2] = semiPairs(field);
+  const f1 = add(id++, 53, "Final Four", champ.get(p1[0]), champ.get(p1[1]));
+  const f2 = add(id++, 53, "Final Four", champ.get(p2[0]), champ.get(p2[1]));
   add(id++, 54, "Championship", f1, f2);
   return out;
 }

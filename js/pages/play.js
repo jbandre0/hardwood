@@ -192,7 +192,7 @@ const clearPending = (sid) => { try { localStorage.removeItem(pendKey(sid)); } c
       const champs = new Map(state.games.filter((g) => g.type === "CT" && g.day === 47).map((g) => [g.ctx, g.ptsA > g.ptsB ? g.a : g.b]));
       const picks = suggestField(rows, S.atLarge, champs), v = validateField(picks, new Map(teams.map((t) => [t.id, t.conf])));
       if (v.errors.length) { document.getElementById("status").textContent = "Could not build a valid field: " + v.errors[0]; return; }
-      setContent(state, "field", picks.filter((p) => p.group === "Field").map((p) => ({ team: p.team, seed: p.seed, region: p.region, ff: p.ff })));
+      setContent(state, "field", picks.filter((p) => p.group === "Field").map((p) => ({ team: p.team, seed: p.seed, region: p.region, ff: p.ff, ...(p.overall ? { overall: p.overall } : {}) })));
       syncTournament(state); await persist(); await render();
       const st2 = document.getElementById("status"); if (st2) st2.innerHTML = 'NCAA field set. First Four is day 48. <a href="challenge.html" style="color:var(--accent)">The bracket challenge is open</a>: fill yours in before the round of 64 (day 49) is played.';
     });

@@ -32,7 +32,7 @@ if (afterDay > X.throughDay) errors.push(`afterDay ${afterDay} is past the last 
 const confOf = new Map(X.teams.map((t) => [t.id, t.conf]));
 
 const picks = [];
-for (const f of draft.field || []) picks.push({ group: "Field", team: idOf(f.team), seed: f.seed, region: f.region, bid: f.bid === "Auto" ? "Auto" : "At-large", ff: f.ff || null, bubble: null, note: f.note || "" });
+for (const f of draft.field || []) picks.push({ group: "Field", team: idOf(f.team), seed: f.seed, region: f.region, bid: f.bid === "Auto" ? "Auto" : "At-large", ff: f.ff || null, ...(f.overall ? { overall: f.overall } : {}), bubble: null, note: f.note || "" });
 (draft.firstFourOut || []).forEach((n, i) => picks.push({ group: "First Four Out", team: idOf(n), seed: null, region: null, bid: null, ff: null, bubble: i + 1, note: "" }));
 (draft.nextFourOut || []).forEach((n, i) => picks.push({ group: "Next Four Out", team: idOf(n), seed: null, region: null, bid: null, ff: null, bubble: i + 5, note: "" }));
 if (!errors.length) {

@@ -269,9 +269,9 @@ export function adoptOfficialField(state) {
   const pub = state.data.ncaa && state.data.ncaa.official ? state.data.ncaa : state.data.officialField;
   if (!pub || !pub.official || !pub.field || pub.field.length !== 68) return false;
   if (state.games.some((g) => g.type === "NCAA" && g.ptsA != null)) return false;
-  const key = (f) => f.map((x) => `${x.team}|${x.seed}|${x.region}|${x.ff || 0}`).sort().join(",");
+  const key = (f) => f.map((x) => `${x.team}|${x.seed}|${x.region}|${x.ff || 0}|${x.overall || 0}`).sort().join(",");
   if (state.content.field && key(state.content.field) === key(pub.field)) return false;
-  setContent(state, "field", pub.field.map((x) => ({ team: x.team, seed: x.seed, region: x.region, ff: x.ff || null })));
+  setContent(state, "field", pub.field.map((x) => ({ team: x.team, seed: x.seed, region: x.region, ff: x.ff || null, ...(x.overall ? { overall: x.overall } : {}) })));
   return true;
 }
 

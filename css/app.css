@@ -124,6 +124,10 @@ p { margin: 0 0 1em; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 3px; font: 600 .74rem var(--body);  background: var(--card-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .pill.mint { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .pill.warm { background: rgba(255, 214, 165, .16); color: var(--warm); border-color: rgba(255, 214, 165, .35); }
+/* overtime: a filled tag (upsets stay outlined), and multi-OT games glow */
+.pill.ot { background: var(--warm); color: var(--accent-ink); border-color: var(--warm); font-weight: 800; letter-spacing: .06em; }
+.pill.ot.ot-multi { box-shadow: 0 0 0 2px color-mix(in srgb, var(--warm) 35%, transparent), 0 0 12px color-mix(in srgb, var(--warm) 55%, transparent); }
+tr.ot-row > td:first-child { box-shadow: inset 3px 0 0 var(--warm); }
 
 /* team badge: monogram disc, ring colour by tier */
 .badge {
@@ -374,6 +378,12 @@ input[type="number"]:focus, textarea:focus { outline: 2px solid var(--accent); o
 /* the matchup: two big cards with VS / @ between */
 .gd-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .gd-vs { align-self: center; font: 800 2.4rem var(--display); color: var(--muted); letter-spacing: .04em; }
+/* after an overtime game the VS / @ becomes a stamp: "2OT" over "FINAL" */
+.gd-vs.gd-ot { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px 8px; border: 3px solid var(--warm); border-radius: 12px; color: var(--warm); background: color-mix(in srgb, var(--warm) 14%, transparent); transform: rotate(-4deg); animation: gd-stamp .45s cubic-bezier(.2, 1.6, .4, 1); }
+.gd-vs.gd-ot small { font: 800 .7rem/1 var(--body); letter-spacing: .2em; opacity: .85; }
+.gd-vs.gd-ot.ot-multi { box-shadow: 0 0 22px color-mix(in srgb, var(--warm) 45%, transparent); }
+@keyframes gd-stamp { from { transform: rotate(-4deg) scale(2.2); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+.gd-final-ot { color: var(--warm); }
 .gd-team { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; min-height: 440px; padding: 26px 20px 22px; border: 2px solid var(--line); border-radius: 14px; background: var(--card-2); transition: opacity .25s, border-color .25s; }
 .gd-team .gd-name { font: 800 clamp(1.4rem, 2.4vw, 2.1rem) var(--display); line-height: 1.1; text-transform: uppercase; }
 .gd-team.has-ap { padding-top: 34px; } .gd-team.has-ap .gd-name { padding-inline: 96px; }
@@ -396,6 +406,7 @@ input[type="number"]:focus, textarea:focus { outline: 2px solid var(--accent); o
 .gd-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; } .gd-bar i { display: block; height: 100%; background: var(--accent); }
 @media (max-width: 760px) {
   .gd-score { grid-template-columns: minmax(0, 1fr); } .gd-vs { font-size: 1.6rem; text-align: center; }
+  .gd-vs.gd-ot { justify-self: center; }
   .gd-team { min-height: 0; } .gd-ap { font-size: 2.2rem; } .gd-team.has-ap .gd-name { padding-inline: 84px; }
 }
 tr.on-deck td { background: color-mix(in srgb, var(--accent) 14%, transparent); }

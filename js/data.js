@@ -159,6 +159,10 @@ export const gameLink = (t, g, ap = true) => teamLink(t, { tag: gameTag(t, g, ap
 export const flipped = (g) => { if (!g || g.type !== "NCAA") return false; const a = SEEDS.get(g.a), b = SEEDS.get(g.b); return !!(a && b && b.seed < a.seed); };
 /** game g with its sides swapped for display when flipped (a/b, points, and a `flip` flag) */
 export const oriented = (g) => (flipped(g) ? { ...g, a: g.b, b: g.a, ptsA: g.ptsB, ptsB: g.ptsA, flip: true } : g);
+// overtime: "OT", "2OT"...; "overtime", "double overtime"...; a loud pill (louder each extra period) for tables
+export const otLabel = (n) => (n ? `${n > 1 ? n : ""}OT` : "");
+export const otWords = (n) => (n ? (["", "overtime", "double overtime", "triple overtime", "quadruple overtime"][n] || `${n} overtimes`) : "");
+export const otPill = (n) => (n ? `<span class="pill ot${n > 1 ? " ot-multi" : ""}" title="Went to ${otWords(n)}">${otLabel(n)}</span>` : "");
 export const teamLinkPlain = (t) => teamLink(t, { ap: false });
 export const teamHref = (t) => `team.html?t=${t.slug}`;
 

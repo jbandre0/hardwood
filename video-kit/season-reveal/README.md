@@ -9,7 +9,7 @@ Built for Season 3. Everything here is generic: **no team, field or bubble data 
 2. **Plan** (`make_plan.mjs <dir> <season>`, e.g. `4`; the season number on every title card comes from here): the clip timeline, in whole beats of the soundtrack (so every seed slam lands on a beat), plus sound-effect events -> `plan.json`.
 3. **Render** (`renderer.html` + `render_clips.cjs`): make a folder `web/` next to `render_clips.cjs` (a symlink is fine) with `index.html` (= renderer.html), `fonts/`, `assets/` (symlinks to the repo's) and a data folder holding `field.json`, `outs.json`, `plan.json`
    then `node render_clips.cjs <data dir> <clips dir> 4` (it serves `web/` to the page itself, no local server needed). One mp4 per clip, frames piped straight into ffmpeg, resumable.
-4. **Audio** (`make_audio.py <plan.json> <music.m4a> <out.wav>`): the commissioner's track looped on the beat (this one is ~180 BPM, body loops every 80 beats; re-measure for a new track), ducked under reveals, darker for the bubble segment, plus synthesized effects.
+4. **Audio** (`make_audio.py <plan.json> ../march-madness-intro.m4a <out.wav>`): **the commissioner's track is saved in the kit as `video-kit/march-madness-intro.m4a` (46 s, ~180.2 BPM, beat 0 at ~0.2 s). Use it every year.** It is looped on the beat (this one is ~180 BPM, body loops every 80 beats; re-measure for a new track), ducked under reveals, darker for the bubble segment, plus synthesized effects.
 5. **Assemble**: concat the clips (`ffmpeg -f concat -c copy`), mux the audio (AAC, `loudnorm` to about -16 LUFS), also a ~50 MB copy.
 
 ## Privacy while making it

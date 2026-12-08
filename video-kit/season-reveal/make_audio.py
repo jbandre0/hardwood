@@ -1,5 +1,6 @@
 """Builds the soundtrack for the reveal: the commissioner's track looped on the beat, ducked under the reveals, plus synthesized effects.
-usage: python3 make_audio.py <plan.json> <music.m4a | synth> <out.wav>   ("synth": no track, a synthesized score on the beat grid)
+usage: python3 make_audio.py <plan.json> <music.m4a | synth> <out.wav>   (the commissioner's track lives at ../march-madness-intro.m4a: use it every year)
+    ("synth": no track, a synthesized score on the beat grid)
 The track is ~180 BPM; its body repeats cleanly every 80 beats. Video t=0 sits on music t=0.203 (beat 0) so every clip start is on a bar line."""
 import sys, json, subprocess
 import numpy as np
